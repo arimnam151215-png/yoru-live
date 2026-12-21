@@ -158,20 +158,33 @@
       ["초코우유", "안녕하세요~ 오늘도 켜셨네요"],
       ["지나가던행인", "목소리 잔잔해서 좋다"],
       ["감자튀김", "무슨 게임 해요?"],
-      ["달빛", "무리하지 말고 방송해요"]
+      ["달빛", "무리하지 말고 방송해요"],
+      ["새벽공기", "오늘 컨디션 괜찮아요?"],
+      ["민트초코", "소통 방송 너무 좋다 ㅋㅋ"],
+      ["냥이", "잔잔해서 라디오처럼 듣는 중"],
+      ["밤하늘", "구독 눌렀어요"]
     ];
     const darkChats = [
       ["익명_88", "와 진짜 선 넘네??"],
       ["클립장인", "이거 숏츠 바로 딴다"],
       ["도파민중독", "더 센 거 없어요? 후원 쏨"],
-      ["관전자", "신고 누르고 감"]
+      ["관전자", "신고 누르고 감"],
+      ["RED_LIVE", "다음 방송 예고 좀"],
+      ["새벽시청자", "표정이 점점 이상해지네"],
+      ["0원팬", "돈 벌려면 이 정도는 해야지 ㅋㅋ"]
     ];
 
     let state = {};
     let chatTimer = null;
     let currentChatSpeed = null;
     let endingTimers = [];
-    let lastChatKey = "";
+    const recentChats = [];
+
+    function toAssetSrc(val) {
+      if (!val) return "";
+      if (val.startsWith("blob:") || val.startsWith("data:") || val.startsWith("http")) return val;
+      return encodeURI(val);
+    }
 
     function loadSingleAsset(slot, input) {
       const file = input.files && input.files[0];
@@ -210,15 +223,11 @@
 
     function pickChat(pool) {
       if (!pool.length) return null;
-      let idx = Math.floor(Math.random() * pool.length);
-      let pick = pool[idx];
-      let key = pick[0] + ":" + pick[1];
-      if (pool.length > 1 && key === lastChatKey) {
-        idx = (idx + 1) % pool.length;
-        pick = pool[idx];
-        key = pick[0] + ":" + pick[1];
-      }
-      lastChatKey = key;
+      const candidates = pool.filter(item => !recentChats.includes(item[0] + ":" + item[1]));
+      const source = candidates.length ? candidates : pool;
+      const pick = source[Math.floor(Math.random() * source.length)];
+      recentChats.push(pick[0] + ":" + pick[1]);
+      while (recentChats.length > 3) recentChats.shift();
       return pick;
     }
 
@@ -252,7 +261,7 @@
 
     function resetGame() {
       clearEndingTimers();
-      lastChatKey = "";
+      recentChats.length = 0;
       state = {
         day: 1,
         sleep: 100,
@@ -318,12 +327,14 @@
       const pose = getPoseId();
       stage.classList.toggle("offline-stage", state.offline);
       yoruLayer.classList.toggle("centered", state.offline);
-      roomBg.classList.toggle("hidden", state.offline || !IMAGES.room);
-      if (IMAGES.room) roomBg.src = IMAGES.room;
+
+      const roomSrc = toAssetSrc(IMAGES.room);
+      roomBg.classList.toggle("hidden", state.offline || !roomSrc);
+      if (roomSrc) roomBg.src = roomSrc;
 
       tag.textContent = (state.offline ? "오프라인" : "방송 중") + " · 표정 " + pose;
 
-      const src = IMAGES.yoru[pose];
+      const src = toAssetSrc(IMAGES.yoru[pose]);
       if (src) {
         yoruImg.src = src;
         yoruImg.classList.remove("hidden");
