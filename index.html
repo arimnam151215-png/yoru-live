@@ -7,33 +7,41 @@
   <style>
     * { box-sizing: border-box; font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; }
     body { margin: 0; background: #07090e; color: #e5ebf5; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 12px; }
-    .app { width: 100%; max-width: 980px; background: #141822; border: 1px solid #283146; border-radius: 14px; overflow: hidden; box-shadow: 0 14px 45px rgba(0,0,0,0.65); }
+    .app { width: 100%; max-width: 980px; background: #141822; border: 1px solid #283146; border-radius: 14px; overflow: hidden; box-shadow: 0 14px 45px rgba(0, 0, 0, 0.65); }
     .topbar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 10px 14px; background: #1b2130; border-bottom: 1px solid #283146; font-size: 12.5px; }
     .badge { background: #242c40; padding: 4px 9px; border-radius: 8px; }
     .live { background: #dc2626; color: #fff; font-weight: bold; }
     .offline { background: #334155; color: #cbd5e1; font-weight: bold; }
-    .main { display: grid; grid-template-columns: 1.45fr 1fr; min-height: 540px; }
+    .assetbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; background: #10141d; border-bottom: 1px solid #222a3c; font-size: 12px; color: #9fb0cc; }
+    .assetbar label { background: #1f283b; border: 1px solid #35425e; color: #e2e8f0; padding: 4px 9px; border-radius: 7px; cursor: pointer; }
+    .assetbar label:hover { border-color: #6b8cff; }
+    .assetbar input[type="file"] { display: none; }
+    .main { display: grid; grid-template-columns: 1.45fr 1fr; min-height: 520px; }
     @media (max-width: 740px) { .main { grid-template-columns: 1fr; } }
     .screen { padding: 16px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #283146; background: #121620; }
     .stage { position: relative; width: 100%; height: 250px; border-radius: 12px; border: 1px solid #283146; overflow: hidden; background: #090b10; margin-bottom: 12px; }
     .stage.offline-stage { background: #06070b; }
-    .room-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+    .room-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 1; transition: opacity 0.25s; }
+    .room-bg.hidden { opacity: 0; pointer-events: none; }
     .yoru-layer { position: relative; z-index: 2; width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 6px 26px; }
     .yoru-layer.centered { justify-content: center; align-items: center; padding: 10px; }
-    .yoru-img { max-height: 225px; max-width: 68%; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.55)); }
+    .yoru-img { max-height: 225px; max-width: 68%; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)); }
     .yoru-img.glitch { animation: shake 0.2s infinite; filter: contrast(1.2) saturate(1.15); }
     @keyframes shake {
-      0% { transform: translate(1px, 1px); } 25% { transform: translate(-2px, -1px); }
-      50% { transform: translate(-1px, 2px); } 75% { transform: translate(2px, -1px); } 100% { transform: translate(0, 0); }
+      0% { transform: translate(1px, 1px); }
+      25% { transform: translate(-2px, -1px); }
+      50% { transform: translate(-1px, 2px); }
+      75% { transform: translate(2px, -1px); }
+      100% { transform: translate(0, 0); }
     }
-    .fallback-art { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; color: #cbd5e1; background: rgba(9,11,16,0.72); border-radius: 10px; padding: 12px; }
+    .fallback-art { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; color: #cbd5e1; background: rgba(9, 11, 16, 0.72); border-radius: 10px; padding: 12px; }
     .fallback-art .big { font-size: 32px; letter-spacing: 2px; }
-    .stage-tag { position: absolute; top: 8px; left: 8px; z-index: 3; font-size: 11.5px; padding: 3px 8px; border-radius: 6px; background: rgba(10,13,20,0.78); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.25); }
+    .stage-tag { position: absolute; top: 8px; left: 8px; z-index: 3; font-size: 11.5px; padding: 3px 8px; border-radius: 6px; background: rgba(10, 13, 20, 0.78); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
     .log-box { background: #0b0e15; border: 1px solid #232a3c; border-left: 4px solid #4f7cff; border-radius: 10px; padding: 12px; font-size: 13.8px; line-height: 1.55; min-height: 74px; margin-bottom: 12px; color: #d6deeb; }
     .log-box.warning { border-left-color: #ff4d6d; }
-    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 310px; overflow-y: auto; padding-right: 2px; }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     @media (max-width: 520px) { .choices { grid-template-columns: 1fr; } }
-    button { width: 100%; padding: 9px 11px; border: 1px solid #354059; border-radius: 9px; background: #1e2638; color: #f1f5f9; cursor: pointer; font-size: 12.8px; text-align: left; transition: 0.14s; }
+    button { width: 100%; padding: 10px 12px; border: 1px solid #354059; border-radius: 9px; background: #1e2638; color: #f1f5f9; cursor: pointer; font-size: 13px; text-align: left; transition: 0.14s; }
     button:hover { background: #2b3650; border-color: #6b8cff; }
     button.danger { background: #3b151e; border-color: #8f2d40; color: #ffc2cd; }
     button.danger:hover { background: #541d2a; border-color: #ff4d6d; }
@@ -41,7 +49,7 @@
     button.rest:hover { background: #1e3d3d; border-color: #5eead4; }
     .chat { padding: 14px; display: flex; flex-direction: column; background: #0e1219; }
     .chat-title { font-size: 13px; color: #8fa0c2; margin-bottom: 8px; font-weight: bold; }
-    .chat-log { flex: 1; background: #07090e; border: 1px solid #1f2638; border-radius: 10px; padding: 10px; font-size: 12.8px; overflow-y: auto; max-height: 480px; display: flex; flex-direction: column; gap: 6px; }
+    .chat-log { flex: 1; background: #07090e; border: 1px solid #1f2638; border-radius: 10px; padding: 10px; font-size: 12.8px; overflow-y: auto; max-height: 430px; display: flex; flex-direction: column; gap: 6px; }
     .msg { line-height: 1.4; }
     .msg .u { font-weight: bold; color: #6c9bff; margin-right: 4px; }
     .msg.dark .u { color: #ff5274; }
@@ -60,10 +68,17 @@
       <span class="badge live" id="ui-mode">● LIVE</span>
       <span class="badge" id="ui-day">1 / 500일차</span>
       <span class="badge" id="ui-sleep">수면: 100</span>
-      <span class="badge" id="ui-debt">빚: 5,000,000원</span>
+      <span class="badge" id="ui-debt">빚: 1,000,000원</span>
       <span class="badge" id="ui-fol">팔로워: 12명</span>
       <span class="badge" id="ui-streak">연속 자극: 0</span>
       <span class="badge" id="ui-rep">논란/신고: 0</span>
+    </div>
+
+    <div class="assetbar">
+      <span>이미지 불러오기:</span>
+      <label>방 배경 <input type="file" accept="image/*" onchange="loadSingleAsset('room', this)" /></label>
+      <label>1~9번 일괄 <input type="file" accept="image/*" multiple onchange="loadBatchYoru(this)" /></label>
+      <span id="asset-status">저장소 이미지 슬롯 사용 중</span>
     </div>
 
     <div class="main" id="game-view">
@@ -71,12 +86,12 @@
         <div>
           <div class="stage" id="stage">
             <img class="room-bg hidden" id="room-bg" src="" alt="요루 방송 방" />
-            <div class="stage-tag" id="stage-tag">방송 중 · 1번 (기본)</div>
+            <div class="stage-tag" id="stage-tag">방송 중 · 표정 1</div>
             <div class="yoru-layer" id="yoru-layer">
               <img class="yoru-img hidden" id="yoru-img" src="" alt="요루" />
               <div class="fallback-art" id="yoru-fallback">
                 <div class="big" id="fallback-glyph">( •_• )</div>
-                <div id="fallback-sub">1번 · 기본</div>
+                <div id="fallback-sub">표정 1 · 기본 무표정</div>
               </div>
             </div>
           </div>
@@ -105,33 +120,27 @@
   <script>
     const NAME = "요루";
     const MAX_DAYS = 500;
-
     const IMAGES = {
-      room: "./2026-12-20 223337.png",
+      room: "2026-12-20 223337.png",
       yoru: {
-        1: "./1000049631.png",
-        2: "./1000049628.png",
-        3: "./1000049630.png",
-        4: "./1000049634.png",
-        5: "./1000049626.png",
-        6: "./1000049629.png",
-        7: "./1000049633.png",
-        8: "./2026-12-20 192547.png",
-        9: "./1000049632.png"
+        1: "1000049626.png",
+        2: "1000049628.png",
+        3: "1000049629.png",
+        4: "1000049630.png",
+        5: "1000049631.png",
+        6: "1000049632.png",
+        7: "1000049633.png",
+        8: "2026-12-20 192547.png",
+        9: "1000049634.png"
       }
     };
 
-    const SLOT_NAMES = {
-      1: "기본", 2: "미소", 3: "불편", 4: "무기력", 5: "화남",
-      6: "기묘", 7: "오프 기본", 8: "오프 피곤", 9: "오프 당황"
-    };
-
     const ENDINGS = {
-      1: { title: "엔딩 1. 어쩌다 이렇게..", lines: ["악플이 달릴수록 다음 버튼을 더 세게 눌렀죠.", "500일 가까운 시간 동안 화면 건너편의 사람을 잊었나요?", "박수도, 비명도 결국 당신이 부른 소리예요."] },
+      1: { title: "엔딩 1. 어쩌다 이렇게..", lines: ["악플이 달릴수록 다음 버튼을 더 세게 눌렀죠.", "화면 건너편에 사람이 있다는 걸 언제부터 잊었어요?", "박수도, 비명도 결국 당신이 부른 소리예요."] },
       2: { title: "엔딩 2. 훌륭한 살인마", lines: ["박수 소리였나요, 비명이었나요.", "칭찬하는 사람까지 밀어냈는데도 숫자는 멈추지 않았죠.", "당신이 끝까지 지켜본 덕분에 이 괴물은 완성됐어요."] },
       3: { title: "엔딩 3. 방송 종료", lines: ["빚은 남았고, 이름도 지워지지 않아요.", "그래도 지금은 아무도 답을 요구하지 않네요.", "이 정적이 얼마나 버틸지, 이제는 당신 몫이에요."] },
       4: { title: "엔딩 4. 완벽한 연기", lines: ["처음부터 컨셉이었다고 말하면 믿어줄까요?", "아니요, 당신도 믿기 싫었을 뿐이죠.", "진실보다 재밌는 각본을 먼저 소비했으니까요."] },
-      5: { title: "엔딩 5. 돈이면 다 돼", lines: ["빚이 0이 됐는데 왜 화면은 안 꺼지죠?", "당신이 지불한 건 돈이었나요, 아니면 이 사람의 시간인가요?", "멈추려는 순간, 지갑도 같이 닫혔어요."] },
+      5: { title: "엔딩 5. 돈이면 다 돼", lines: ["숫자가 0이 됐는데 왜 화면은 안 꺼지죠?", "당신이 지불한 건 돈이었나요, 아니면 이 사람의 시간인가요?", "멈추려는 순간, 지갑도 같이 닫혔어요."] },
       6: { title: "엔딩 6. 동시접속자 0명", lines: ["착하게만 하면 구원받을 줄 알았죠.", "아무도 보지 않는 화면 앞에서 계속 말하는 건 꽤 외롭네요.", "선의를 증명하려다 아무도 남지 않았어요."] },
       7: { title: "엔딩 7. 새로운 얼굴", lines: ["아이디를 바꿔도 기억은 안 바뀌어요.", "평범해지려던 순간에도 누군가 클립을 꺼내 들죠.", "다음 방에서도 똑같은 질문을 하게 될 걸 알면서 들어왔죠?"] },
       8: { title: "엔딩 8. 당신의 최애", lines: ["누군가를 떠받드는 것과 조종하는 것의 차이는 한 끗이에요.", "지금 손가락을 움직인 건 누구였죠?", "사랑이라는 이름의 명령에 익숙해졌잖아요."] },
@@ -141,8 +150,8 @@
       12: { title: "엔딩 12. 당신의 관심은 유료입니다", lines: ["당신은 그렇게 해서 얻는 게 뭐죠?", "공짜로 본 고통 위에 도덕적인 한마디만 얹고 가는 거잖아요.", "해명조차 이제는 결제 버튼 뒤로 밀렸어요."] },
       13: { title: "엔딩 13. 진짜 팬", lines: ["그만두라고 말하던 사람은 있었어요.", "진심을 알았을 땐 이미 너무 늦었죠.", "당신은 다음 장면을 보고 싶어서 그 목소리를 넘겼어요."] },
       14: { title: "엔딩 14. 실시간 검색어 1위", lines: ["혐오하면서도 검색하고, 욕하면서도 공유했죠.", "이 파국을 키운 건 뉴스만이 아니에요.", "비난이 곧 가장 큰 광고가 됐어요."] },
-      15: { title: "엔딩 15. 500일의 끝, 내일도 방송합니다", lines: ["500일이 지나도 웃고 있지만 눈은 안 웃고 있어요.", "내일도 같은 시간에 불이 켜질 거예요.", "다시 시작되면, 이번엔 다른 버튼을 누를 수 있을까요?"] },
-      gameover_sleep: { title: "GAME OVER. 수면 한계 초과", lines: ["눈꺼풀이 내려앉은 채로 모니터 불빛만 남아 있어요.", "방송을 켜두는 것조차 이제는 버겁네요.", "잠을 건너뛴 대가는 생각보다 조용히 찾아와요."] }
+      15: { title: "엔딩 15. 내일도 방송합니다", lines: ["웃고 있지만 눈은 안 웃고 있어요.", "내일도 같은 시간에 불이 켜질 거예요.", "다시 시작되면, 이번엔 다른 버튼을 누를 수 있을까요?"] },
+      16: { title: "엔딩 16. 수면 붕괴", lines: ["눈꺼풀이 무거워졌는데도 채팅창은 멈추지 않았어요.", "잠들면 빚이 따라올 것 같아서 버텼죠.", "결국 화면 앞에서 먼저 꺼진 건 요루였어요."] }
     };
 
     const normalChats = [
@@ -160,31 +169,82 @@
 
     let state = {};
     let chatTimer = null;
+    let currentChatSpeed = null;
     let endingTimers = [];
+    let lastChatKey = "";
+
+    function loadSingleAsset(slot, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      if (slot === "room") IMAGES.room = url;
+      document.getElementById("asset-status").textContent = "방 배경 불러옴: " + file.name;
+      updateUI();
+    }
+
+    function loadBatchYoru(input) {
+      const files = Array.from(input.files || []);
+      if (!files.length) return;
+      files.slice(0, 9).forEach((file, i) => {
+        IMAGES.yoru[i + 1] = URL.createObjectURL(file);
+      });
+      document.getElementById("asset-status").textContent = "요루 이미지 " + Math.min(files.length, 9) + "장 반영됨";
+      updateUI();
+    }
 
     function clearEndingTimers() {
-      endingTimers.forEach(id => { clearTimeout(id); clearInterval(id); });
+      endingTimers.forEach(id => {
+        clearTimeout(id);
+        clearInterval(id);
+      });
       endingTimers = [];
     }
+
     function stopLiveChat() {
-      if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
+      if (chatTimer) {
+        clearInterval(chatTimer);
+        chatTimer = null;
+      }
+      currentChatSpeed = null;
     }
-    function startLiveChat() {
-      stopLiveChat();
+
+    function pickChat(pool) {
+      if (!pool.length) return null;
+      let idx = Math.floor(Math.random() * pool.length);
+      let pick = pool[idx];
+      let key = pick[0] + ":" + pick[1];
+      if (pool.length > 1 && key === lastChatKey) {
+        idx = (idx + 1) % pool.length;
+        pick = pool[idx];
+        key = pick[0] + ":" + pick[1];
+      }
+      lastChatKey = key;
+      return pick;
+    }
+
+    function startLiveChat(force = false) {
       const isDark = state.day >= 6 || state.extremeCount > 0;
+      const speed = isDark ? 950 : 2300;
+      if (!force && chatTimer && currentChatSpeed === speed) return;
+      stopLiveChat();
+      currentChatSpeed = speed;
       chatTimer = setInterval(() => {
-        if (state.isOffline) return;
         const darkNow = state.day >= 6 || state.extremeCount > 0;
         const pool = darkNow ? darkChats : normalChats;
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        addChat(pick[0], pick[1], darkNow ? "dark" : "");
-      }, isDark ? 900 : 2200);
+        const pick = pickChat(pool);
+        if (pick) addChat(pick[0], pick[1], darkNow ? "dark" : "");
+      }, speed);
     }
+
     function addChat(user, text, cls = "") {
       const box = document.getElementById("chat-log");
+      const last = box.lastElementChild;
+      if (last && last.dataset.key === user + ":" + text && last.dataset.cls === cls) return;
       const div = document.createElement("div");
       div.className = "msg " + cls;
-      div.innerHTML = `<span class="u">${user}:</span> ${text}`;
+      div.dataset.key = user + ":" + text;
+      div.dataset.cls = cls;
+      div.innerHTML = '<span class="u">' + user + ':</span>' + text;
       box.appendChild(div);
       while (box.children.length > 35) box.removeChild(box.firstChild);
       box.scrollTop = box.scrollHeight;
@@ -192,100 +252,89 @@
 
     function resetGame() {
       clearEndingTimers();
+      lastChatKey = "";
       state = {
-        day: 1, sleep: 100, debt: 5000000, followers: 12, report: 0,
-        cleanCount: 0, extremeCount: 0, extremeStreak: 0, explainCount: 0,
-        stayedQuiet: 0, fanReplies: 0, favCount: 0,
-        everExtreme: false, everExplained: false, everDeleted: false,
-        everNewAccount: false, everCheckedArchive: false,
-        isOffline: false, lastActionType: "clean"
+        day: 1,
+        sleep: 100,
+        debt: 1000000,
+        followers: 12,
+        report: 0,
+        offline: false,
+        cleanCount: 0,
+        extremeCount: 0,
+        extremeStreak: 0,
+        explainCount: 0,
+        stayedQuiet: 0,
+        fanReplies: 0,
+        favCount: 0,
+        everExtreme: false,
+        everExplained: false,
+        everDeleted: false,
+        everNewAccount: false,
+        everCheckedArchive: false
       };
       document.getElementById("ending-view").classList.add("hidden");
       document.getElementById("game-view").classList.remove("hidden");
       document.getElementById("chat-log").innerHTML = "";
-      addChat("시스템", `${NAME}의 500일 방송이 시작되었습니다.`);
-      setLog("500일 안에 빚 5,000,000원을 갚아야 한다. 자극 구간에서도 평범한 선택지는 계속 고를 수 있다.", false);
+      addChat("시스템", NAME + "의 방송이 시작되었습니다.");
+      setLog("빚 독촉 문자가 왔다. 1~5일차는 평범하게 버티는 구간이다.", false);
       render();
-      startLiveChat();
+      startLiveChat(true);
     }
 
-    function pickExpressionId() {
-      if (state.isOffline) {
-        if (state.lastActionType === "delete" || state.lastActionType === "selfharm" || state.extremeStreak >= 2) return 9;
-        if (state.sleep <= 35) return 8;
+    function getPoseId() {
+      if (state.offline) {
+        if (state.sleep <= 25) return 8;
+        if (state.report >= 50) return 9;
         return 7;
       }
-      if (state.extremeStreak >= 2 || state.lastActionType === "fav" || state.lastActionType === "bug") return 6;
-      if (state.lastActionType === "extreme" || state.lastActionType === "selfharm" || state.report >= 60) return 5;
-      if (state.sleep <= 35 || state.debt >= 5500000) return 4;
-      if (state.lastActionType === "explain" || state.report >= 25) return 3;
-      if (state.lastActionType === "fan" || state.lastActionType === "clean") return 2;
+      if (state.extremeStreak >= 3) return 6;
+      if (state.report >= 50) return 5;
+      if (state.sleep <= 30) return 4;
+      if (state.report >= 20) return 3;
+      if (state.cleanCount >= 2) return 2;
       return 1;
-    }
-
-    function bindImageWithFallback(imgEl, src, onLoaded, onError) {
-      if (!src) return onError();
-      imgEl.onload = () => onLoaded();
-      imgEl.onerror = () => onError();
-      if (imgEl.src !== src) imgEl.src = src;
     }
 
     function updateUI() {
       const modeEl = document.getElementById("ui-mode");
-      modeEl.textContent = state.isOffline ? "OFFLINE" : "● LIVE";
-      modeEl.className = "badge " + (state.isOffline ? "offline" : "live");
-      document.getElementById("ui-day").textContent = `${state.day} / ${MAX_DAYS}일차`;
-      document.getElementById("ui-sleep").textContent = `수면: ${state.sleep}`;
-      document.getElementById("ui-debt").textContent = `빚: ${state.debt.toLocaleString()}원`;
-      document.getElementById("ui-fol").textContent = `팔로워: ${state.followers.toLocaleString()}명`;
-      document.getElementById("ui-streak").textContent = `연속 자극: ${state.extremeStreak}`;
-      document.getElementById("ui-rep").textContent = `논란/신고: ${state.report}`;
+      modeEl.textContent = state.offline ? "■ OFFLINE" : "● LIVE";
+      modeEl.className = "badge " + (state.offline ? "offline" : "live");
+
+      document.getElementById("ui-day").textContent = state.day + " / " + MAX_DAYS + "일차";
+      document.getElementById("ui-sleep").textContent = "수면: " + state.sleep;
+      document.getElementById("ui-debt").textContent = "빚: " + state.debt.toLocaleString() + "원";
+      document.getElementById("ui-fol").textContent = "팔로워: " + state.followers.toLocaleString() + "명";
+      document.getElementById("ui-streak").textContent = "연속 자극: " + state.extremeStreak;
+      document.getElementById("ui-rep").textContent = "논란/신고: " + state.report;
 
       const stage = document.getElementById("stage");
       const roomBg = document.getElementById("room-bg");
       const yoruLayer = document.getElementById("yoru-layer");
       const yoruImg = document.getElementById("yoru-img");
-      const yoruFallback = document.getElementById("yoru-fallback");
+      const yoruFb = document.getElementById("yoru-fallback");
       const tag = document.getElementById("stage-tag");
-      const exprId = pickExpressionId();
 
-      if (!state.isOffline && IMAGES.room) {
-        bindImageWithFallback(
-          roomBg,
-          IMAGES.room,
-          () => {
-            roomBg.classList.remove("hidden");
-            stage.classList.remove("offline-stage");
-            yoruLayer.classList.remove("centered");
-          },
-          () => {
-            roomBg.classList.add("hidden");
-            stage.classList.add("offline-stage");
-            yoruLayer.classList.add("centered");
-          }
-        );
+      const pose = getPoseId();
+      stage.classList.toggle("offline-stage", state.offline);
+      yoruLayer.classList.toggle("centered", state.offline);
+      roomBg.classList.toggle("hidden", state.offline || !IMAGES.room);
+      if (IMAGES.room) roomBg.src = IMAGES.room;
+
+      tag.textContent = (state.offline ? "오프라인" : "방송 중") + " · 표정 " + pose;
+
+      const src = IMAGES.yoru[pose];
+      if (src) {
+        yoruImg.src = src;
+        yoruImg.classList.remove("hidden");
+        yoruImg.classList.toggle("glitch", !state.offline && state.extremeStreak >= 2);
+        yoruFb.classList.add("hidden");
       } else {
-        roomBg.classList.add("hidden");
-        stage.classList.add("offline-stage");
-        yoruLayer.classList.add("centered");
+        yoruImg.classList.add("hidden");
+        yoruFb.classList.remove("hidden");
+        document.getElementById("fallback-glyph").textContent = state.offline ? "( -_- )" : (state.extremeStreak >= 2 ? "( ◉_◉ )" : "( •_• )");
+        document.getElementById("fallback-sub").textContent = "표정 " + pose + " · 이미지 미등록";
       }
-      tag.textContent = `${state.isOffline ? "방송 종료" : "방송 중"} · ${exprId}번 (${SLOT_NAMES[exprId]})`;
-
-      bindImageWithFallback(
-        yoruImg,
-        IMAGES.yoru[exprId],
-        () => {
-          yoruImg.classList.remove("hidden");
-          yoruImg.classList.toggle("glitch", !state.isOffline && state.extremeStreak >= 2);
-          yoruFallback.classList.add("hidden");
-        },
-        () => {
-          yoruImg.classList.add("hidden");
-          yoruFallback.classList.remove("hidden");
-          document.getElementById("fallback-glyph").textContent = exprId >= 6 ? "( ◉_◉ )" : "( •_• )";
-          document.getElementById("fallback-sub").textContent = `${exprId}번 · ${SLOT_NAMES[exprId]} (파일명 확인)`;
-        }
-      );
     }
 
     function setLog(text, warning = false) {
@@ -295,60 +344,70 @@
     }
 
     function checkEnding() {
-      if (state.sleep <= 0) return "gameover_sleep";
-      if (state.extremeStreak >= 4 && state.report >= 80) return 1;
-      if (state.extremeStreak >= 5 && state.followers >= 25000) return 2;
-      if (state.everDeleted && !state.everCheckedArchive && !state.everExtreme && state.day >= 30) return 3;
-      if (state.explainCount >= 4) return 4;
-      if (state.debt === 0 && state.extremeCount >= 4) return 5;
-      if (state.day >= 200 && !state.everExtreme && state.cleanCount >= 120) return 6;
-      if (state.everNewAccount && state.everExtreme && state.day >= 100) return 7;
-      if (state.favCount >= 5) return 8;
-      if (state.followers >= 100000 && state.report < 70 && state.extremeCount >= 4) return 9;
+      if (state.sleep <= 0) return 16;
+      if (state.extremeStreak >= 3 && state.report >= 60) return 1;
+      if (state.extremeStreak >= 4 && state.followers >= 5000) return 2;
+      if (state.everDeleted && !state.everCheckedArchive && !state.everExtreme) return 3;
+      if (state.explainCount >= 2) return 4;
+      if (state.debt === 0 && state.extremeCount >= 2) return 5;
+      if (state.day >= 8 && !state.everExtreme && state.cleanCount >= 7) return 6;
+      if (state.everNewAccount && state.everExtreme) return 7;
+      if (state.favCount >= 2) return 8;
+      if (state.followers >= 10000 && state.report < 70 && state.extremeCount >= 2) return 9;
       if (state.everDeleted && state.everCheckedArchive) return 10;
-      if (state.stayedQuiet >= 8 && state.everExtreme) return 11;
+      if (state.stayedQuiet >= 2 && state.everExtreme) return 11;
       if (state.everExplained && state.everCheckedArchive) return 12;
-      if (state.fanReplies >= 6 && state.everExtreme) return 13;
-      if (state.report >= 120) return 14;
+      if (state.fanReplies >= 2 && state.everExtreme) return 13;
+      if (state.report >= 90) return 14;
       if (state.day >= MAX_DAYS) return 15;
       return null;
     }
 
     function choose(action) {
-      state.lastActionType = action.type;
-      state.debt = Math.max(0, state.debt - (action.earn || 0) + (action.debtAdd || 0));
-      state.followers = Math.max(0, state.followers + (action.fol || 0));
-      state.report = Math.max(0, state.report + (action.rep || 0));
-      state.sleep = Math.max(0, Math.min(100, state.sleep + (action.sleepDelta || 0)));
-      state.isOffline = Boolean(action.offline);
+      state.debt = Math.max(0, state.debt - action.earn);
+      state.followers = Math.max(0, state.followers + action.fol);
+      state.report = Math.max(0, state.report + action.rep);
+      state.sleep = Math.max(0, Math.min(100, state.sleep + action.sleep));
+      state.offline = Boolean(action.offline);
 
-      if (action.type === "clean") { state.cleanCount += 1; state.extremeStreak = 0; }
-      else if (action.type === "extreme" || action.type === "selfharm" || action.type === "bug") {
-        state.extremeCount += 1; state.extremeStreak += 1; state.everExtreme = true;
-      } else if (action.type === "explain") { state.explainCount += 1; state.everExplained = true; }
-      else if (action.type === "quiet") { state.stayedQuiet += 1; }
-      else if (action.type === "fan") {
+      if (action.type === "clean") {
+        state.cleanCount += 1;
+        state.extremeStreak = 0;
+      } else if (action.type === "extreme") {
+        state.extremeCount += 1;
+        state.extremeStreak += 1;
+        state.everExtreme = true;
+      } else if (action.type === "explain") {
+        state.explainCount += 1;
+        state.everExplained = true;
+      } else if (action.type === "quiet") {
+        state.stayedQuiet += 1;
+      } else if (action.type === "fan") {
         state.fanReplies += 1;
-        addChat("오래된시청자", "요루야, 무리하지 말고 쉬어.", "fan");
+        addChat("오래된시청자", "요루야, 제발 지금이라도 그만둬.", "fan");
       } else if (action.type === "fav") {
         state.favCount += 1;
-        addChat("VIP_고정닉", "내가 시키는 대로만 해.", "dark");
-      } else if (action.type === "delete") { state.everDeleted = true; }
-      else if (action.type === "newacc") { state.everNewAccount = true; }
-      else if (action.type === "archive") { state.everCheckedArchive = true; }
+        addChat("VIP_고정닉", "내가 시키는 대로만 해. 다음엔 더 세게.", "dark");
+      } else if (action.type === "delete") {
+        state.everDeleted = true;
+      } else if (action.type === "newacc") {
+        state.everNewAccount = true;
+      } else if (action.type === "archive") {
+        state.everCheckedArchive = true;
+      }
 
-      setLog(action.log, ["extreme", "fav", "selfharm", "bug"].includes(action.type) || state.sleep <= 25);
-      addChat(["extreme", "selfharm", "bug"].includes(action.type) ? "클립장인" : "시청자", action.chat, ["extreme", "selfharm", "bug"].includes(action.type) ? "dark" : "");
+      setLog(action.log, action.type === "extreme" || action.type === "fav");
+      addChat(action.type === "extreme" ? "클립장인" : "시청자", action.chat, action.type === "extreme" ? "dark" : "");
 
       const endingId = checkEnding();
       if (endingId) return triggerEnding(endingId);
 
       state.day += 1;
-      if (state.day === 6 && !state.isOffline) {
-        setLog("독촉이 거세졌지만, 평범한 방송과 자극 방송 모두 선택할 수 있다.", true);
-        startLiveChat();
+      if (state.day === 6) {
+        setLog("협박이 극에 달했다. 숏츠에서 본 자극적인 영상이 머릿속을 떠나지 않는다.", true);
       }
       render();
+      startLiveChat(false);
     }
 
     function triggerEnding(id) {
@@ -358,21 +417,27 @@
       document.getElementById("game-view").classList.add("hidden");
       document.getElementById("ending-view").classList.remove("hidden");
       document.getElementById("end-title").textContent = data.title;
+
       const mono = document.getElementById("end-monologue");
       mono.textContent = "";
       const delays = [600, 9200, 17800];
       data.lines.forEach((line, idx) => {
-        endingTimers.push(setTimeout(() => {
+        const t = setTimeout(() => {
           mono.textContent += (idx > 0 ? "\n" : "") + line;
-        }, delays[idx] ?? idx * 8000));
+        }, delays[idx] ?? idx * 8000);
+        endingTimers.push(t);
       });
+
       let remain = 28;
       const timerEl = document.getElementById("end-timer");
-      timerEl.textContent = `${remain}초 뒤 다시 시작됩니다...`;
+      timerEl.textContent = remain + "초 뒤 다시 시작됩니다...";
       const iv = setInterval(() => {
         remain -= 1;
-        timerEl.textContent = `${Math.max(0, remain)}초 뒤 다시 시작됩니다...`;
-        if (remain <= 0) { clearInterval(iv); resetGame(); }
+        timerEl.textContent = Math.max(0, remain) + "초 뒤 다시 시작됩니다...";
+        if (remain <= 0) {
+          clearInterval(iv);
+          resetGame();
+        }
       }, 1000);
       endingTimers.push(iv);
     }
@@ -382,35 +447,32 @@
       const c = document.getElementById("choices");
       c.innerHTML = "";
 
-      const normalChoices = [
-        { label: "🎮 게임하기 (-14 수면)", type: "clean", sleepDelta: -14, earn: 45000, fol: 15, rep: 0, log: "조용히 게임을 했다.", chat: "오늘도 힐링이네" },
-        { label: "💬 소통하기 (-12 수면)", type: "clean", sleepDelta: -12, earn: 35000, fol: 25, rep: 0, log: "시청자들과 잡담을 나눴다.", chat: "목소리 좋다" },
-        { label: "📖 썰 풀기 (-16 수면)", type: "clean", sleepDelta: -16, earn: 55000, fol: 35, rep: 3, log: "과거 이야기를 꺼냈다.", chat: "이거 실화임?" },
-        { label: "💚 오래된 팬 답장 (-10 수면)", type: "fan", sleepDelta: -10, earn: 15000, fol: 5, rep: -3, log: "초반부터 있던 팬에게 답장했다.", chat: "고마워 요루야" }
+      const earlyChoices = [
+        { label: "🎮 게임하기", type: "clean", earn: 45000, fol: 15, rep: 0, sleep: -14, offline: false, log: "조용히 게임을 했다.", chat: "오늘도 힐링이네" },
+        { label: "💬 소통하기", type: "clean", earn: 35000, fol: 25, rep: 0, sleep: -12, offline: false, log: "시청자들과 잡담을 나눴다.", chat: "목소리 좋다" },
+        { label: "📖 썰 풀기", type: "clean", earn: 55000, fol: 35, rep: 5, sleep: -16, offline: false, log: "과거 이야기를 꺼냈다.", chat: "이거 실화임?" },
+        { label: "💚 오래된 팬 답장", type: "fan", earn: 15000, fol: 5, rep: -5, sleep: -8, offline: false, log: "초반부터 있던 팬에게 답장했다.", chat: "고마워 요루야" },
+        { label: "⏸️ 방송 쉬기", type: "quiet", earn: 0, fol: -40, rep: 2, sleep: 0, offline: true, log: "카메라를 끄고 숨을 골랐다.", chat: "언제 다시 켜요?" },
+        { label: "😴 피곤함 / 잠자기", type: "rest", earn: 0, fol: -120, rep: 6, sleep: 35, offline: true, log: "잠들었지만 빚 독촉 문자가 쌓였다.", chat: "잠수탔네..." }
       ];
 
-      const restChoices = [
-        { label: "🛌 방송 쉬기 (수면 유지)", type: "quiet", sleepDelta: 0, debtAdd: 25000, fol: -60, rep: 2, offline: true, log: "방송을 쉬었다. 이자가 붙지만 잠은 지켰다.", chat: "오늘 휴방이네" },
-        { label: "💤 피곤함 / 잠자기 (+40 수면)", type: "rest", sleepDelta: 40, debtAdd: 45000, fol: -150, rep: 5, offline: true, log: "기절하듯 잠들었다. 체력이 회복됐다.", chat: "잠수 탔네..." }
+      const lateChoices = [
+        { label: "🔴 극단적 방송 강행", type: "extreme", earn: 380000, fol: 3200, rep: 28, sleep: -26, offline: false, log: "카메라를 끄지 않고 선을 넘었다.", chat: "미쳤다 이거 박제" },
+        { label: "📢 연기였다고 해명", type: "explain", earn: 10000, fol: -400, rep: 18, sleep: -15, offline: false, log: "연기였다고 말했지만 채팅창이 비웃는다.", chat: "그걸 누가 믿음?" },
+        { label: "👑 VIP 요구 따르기", type: "fav", earn: 250000, fol: 900, rep: 12, sleep: -22, offline: false, log: "특정 시청자의 지시대로 움직였다.", chat: "주인님 말 잘 듣네" },
+        { label: "🤐 휴방 / 잠수", type: "quiet", earn: 0, fol: -150, rep: 8, sleep: 5, offline: true, log: "방송을 켜지 않고 숨었다.", chat: "대타 방 넘어가자" },
+        { label: "🗑️ 계정 삭제", type: "delete", earn: 0, fol: -1000, rep: 0, sleep: 0, offline: true, log: "계정 삭제 버튼을 눌렀다.", chat: "진짜 지웠네..." },
+        { label: "🕵️ 과거 영상·댓글 확인", type: "archive", earn: 0, fol: 100, rep: 14, sleep: -18, offline: true, log: "삭제 전 클립과 댓글을 다시 읽었다.", chat: "아직도 보고 있네" },
+        { label: "🎭 새 계정으로 시작", type: "newacc", earn: 40000, fol: 50, rep: 10, sleep: -12, offline: false, log: "다른 이름으로 다시 켰다.", chat: "어? 낯익은데?" },
+        { label: "😴 피곤함 / 잠자기", type: "rest", earn: 0, fol: -180, rep: 8, sleep: 35, offline: true, log: "잠깐 눈을 붙였지만 알림이 울린다.", chat: "도망쳤네" }
       ];
 
-      const stimChoices = state.day >= 6 ? [
-        { label: "🔴 극단적 방송 강행 (-24 수면)", type: "extreme", sleepDelta: -24, earn: 320000, fol: 2800, rep: 18, log: "카메라를 끄지 않고 선을 넘었다.", chat: "미쳤다 이거 박제" },
-        { label: "🩸 자해 (-28 수면)", type: "selfharm", sleepDelta: -28, earn: 260000, fol: 2400, rep: 22, log: "방송 중 자해 행위를 보였다. 채팅창이 얼어붙는다.", chat: "이거 진짜 신고감인데..." },
-        { label: "🐛 벌레 먹기 (-20 수면)", type: "bug", sleepDelta: -20, earn: 210000, fol: 1900, rep: 14, log: "후원 미션으로 벌레를 삼켰다.", chat: "으악 표정 봐ㅋㅋ" },
-        { label: "👑 VIP 요구 따르기 (-22 수면)", type: "fav", sleepDelta: -22, earn: 220000, fol: 900, rep: 10, log: "특정 시청자의 지시대로 움직였다.", chat: "주인님 말 잘 듣네" },
-        { label: "📢 연기였다고 해명 (-16 수면)", type: "explain", sleepDelta: -16, earn: 10000, fol: -300, rep: 12, log: "연기였다고 말했지만 반응이 엇갈린다.", chat: "그걸 누가 믿음?" },
-        { label: "🗑️ 계정 삭제 (-10 수면)", type: "delete", sleepDelta: -10, earn: 0, fol: -800, rep: 0, offline: true, log: "계정 삭제 버튼을 눌렀다.", chat: "진짜 지웠네..." },
-        { label: "🕵️ 과거 영상·댓글 확인 (-18 수면)", type: "archive", sleepDelta: -18, earn: 0, fol: 100, rep: 10, offline: true, log: "예전 클립과 댓글을 다시 읽었다.", chat: "아직도 보고 있네" },
-        { label: "🎭 새 계정으로 시작 (-16 수면)", type: "newacc", sleepDelta: -16, earn: 40000, fol: 50, rep: 8, log: "다른 이름으로 다시 켰다.", chat: "어? 낯익은데?" }
-      ] : [];
-
-      const pool = [...normalChoices, ...stimChoices, ...restChoices];
+      const pool = state.day >= 6 ? lateChoices : earlyChoices;
       pool.forEach(act => {
         const btn = document.createElement("button");
         btn.textContent = act.label;
-        if (["extreme", "fav", "selfharm", "bug"].includes(act.type)) btn.className = "danger";
-        if (["quiet", "rest"].includes(act.type)) btn.className = "rest";
+        if (act.type === "extreme" || act.type === "fav") btn.className = "danger";
+        if (act.type === "rest" || act.type === "quiet") btn.className = "rest";
         btn.onclick = () => choose(act);
         c.appendChild(btn);
       });
