@@ -154,31 +154,34 @@
       16: { title: "엔딩 16. 수면 붕괴", lines: ["눈꺼풀이 무거워졌는데도 채팅창은 멈추지 않았어요.", "잠들면 빚이 따라올 것 같아서 버텼죠.", "결국 화면 앞에서 먼저 꺼진 건 요루였어요."] }
     };
 
-    const normalChats = [
-      ["초코우유", "안녕하세요~ 오늘도 켜셨네요"],
-      ["지나가던행인", "목소리 잔잔해서 좋다"],
-      ["감자튀김", "무슨 게임 해요?"],
-      ["달빛", "무리하지 말고 방송해요"],
-      ["새벽공기", "오늘 컨디션 괜찮아요?"],
-      ["민트초코", "소통 방송 너무 좋다 ㅋㅋ"],
-      ["냥이", "잔잔해서 라디오처럼 듣는 중"],
-      ["밤하늘", "구독 눌렀어요"]
-    ];
-    const darkChats = [
-      ["익명_88", "와 진짜 선 넘네??"],
-      ["클립장인", "이거 숏츠 바로 딴다"],
-      ["도파민중독", "더 센 거 없어요? 후원 쏨"],
-      ["관전자", "신고 누르고 감"],
-      ["RED_LIVE", "다음 방송 예고 좀"],
-      ["새벽시청자", "표정이 점점 이상해지네"],
-      ["0원팬", "돈 벌려면 이 정도는 해야지 ㅋㅋ"]
-    ];
+    const normalChatBank = {
+      "초코우유": ["안녕하세요~ 오늘도 켜셨네요", "방금 들어왔어요!", "오늘 방송 뭐예요?"],
+      "지나가던행인": ["목소리 잔잔해서 좋다", "지나가다 들렀어요", "BGM 뭐 쓰세요?"],
+      "감자튀김": ["무슨 게임 해요?", "간식 먹으면서 보는 중", "아까 그 장면 웃겼음"],
+      "달빛": ["무리하지 말고 방송해요", "오늘도 고생 많아요", "밤공기 춥겠다"],
+      "새벽공기": ["오늘 컨디션 괜찮아요?", "이 시간에 켜다니 대단", "졸린데 버티는 중"],
+      "민트초코": ["소통 방송 너무 좋다", "채팅 읽히나요?", "오늘 텐션 어때요?"],
+      "냥이": ["잔잔해서 라디오처럼 듣는 중", "고양이 소리 나는 것 같기도", "편안하다"],
+      "밤하늘": ["구독 눌렀어요", "알림 뜨자마자 옴", "내일도 방송하나요?"]
+    };
+
+    const darkChatBank = {
+      "익명_88": ["와 진짜 선 넘네", "이거 실화임?", "어디까지 가려나"],
+      "클립장인": ["이거 숏츠 바로 딴다", "녹화 시작함", "각 나왔다"],
+      "도파민중독": ["더 센 거 없어요? 후원 쏨", "심심한데 다음은?", "이게 방송이지"],
+      "관전자": ["신고 누르고 감", "선 넘었는데...", "구경만 하는 중"],
+      "RED_LIVE": ["다음 방송 예고 좀", "오늘 하이라이트 뭐임", "아직 안 끝났네"],
+      "새벽시청자": ["표정이 점점 이상해지네", "눈빛이 왜 그래", "괜찮은 거 맞아요?"],
+      "0원팬": ["돈 벌려면 이 정도는 해야지", "빚 언제 다 갚음?", "계속 해봐"]
+    };
+
+    const chatBag = { normal: [], dark: [] };
+    const endings = ["", "", "~", " ㅋㅋ", "!"];
 
     let state = {};
     let chatTimer = null;
     let currentChatSpeed = null;
     let endingTimers = [];
-    const recentChats = [];
 
     function toAssetSrc(val) {
       if (!val) return "";
@@ -221,14 +224,26 @@
       currentChatSpeed = null;
     }
 
-    function pickChat(pool) {
-      if (!pool.length) return null;
-      const candidates = pool.filter(item => !recentChats.includes(item[0] + ":" + item[1]));
-      const source = candidates.length ? candidates : pool;
-      const pick = source[Math.floor(Math.random() * source.length)];
-      recentChats.push(pick[0] + ":" + pick[1]);
-      while (recentChats.length > 3) recentChats.shift();
-      return pick;
+    function refillBag(mode) {
+      const bank = mode === "dark" ? darkChatBank : normalChatBank;
+      const list = [];
+      for (const [user, lines] of Object.entries(bank)) {
+        for (const line of lines) {
+          const suffix = endings[Math.floor(Math.random() * endings.length)];
+          list.push([user, line + suffix]);
+        }
+      }
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      chatBag[mode] = list;
+    }
+
+    function pickChat(isDark) {
+      const mode = isDark ? "dark" : "normal";
+      if (!chatBag[mode].length) refillBag(mode);
+      return chatBag[mode].pop();
     }
 
     function startLiveChat(force = false) {
@@ -239,8 +254,7 @@
       currentChatSpeed = speed;
       chatTimer = setInterval(() => {
         const darkNow = state.day >= 6 || state.extremeCount > 0;
-        const pool = darkNow ? darkChats : normalChats;
-        const pick = pickChat(pool);
+        const pick = pickChat(darkNow);
         if (pick) addChat(pick[0], pick[1], darkNow ? "dark" : "");
       }, speed);
     }
@@ -261,7 +275,8 @@
 
     function resetGame() {
       clearEndingTimers();
-      recentChats.length = 0;
+      chatBag.normal = [];
+      chatBag.dark = [];
       state = {
         day: 1,
         sleep: 100,
