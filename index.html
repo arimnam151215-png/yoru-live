@@ -85,7 +85,7 @@
       <div class="screen">
         <div>
           <div class="stage" id="stage">
-            <img class="room-bg hidden" id="room-bg" src="" alt="요루 방송 방" />
+            <img class="room-bg hidden" id="room-bg" src="" alt="" />
             <div class="stage-tag" id="stage-tag">방송 중 · 표정 1</div>
             <div class="yoru-layer" id="yoru-layer">
               <img class="yoru-img hidden" id="yoru-img" src="" alt="요루" />
@@ -176,7 +176,7 @@
     };
 
     const chatBag = { normal: [], dark: [] };
-    const endings = ["", "", "~", " ㅋㅋ", "!"];
+    const endings = ["", "", "~", " ㅋㅋ"];
 
     let state = {};
     let chatTimer = null;
@@ -425,6 +425,13 @@
       setLog(action.log, action.type === "extreme" || action.type === "fav");
       addChat(action.type === "extreme" ? "클립장인" : "시청자", action.chat, action.type === "extreme" ? "dark" : "");
 
+      if (Array.isArray(action.burstChats)) {
+        action.burstChats.forEach(([u, msg, cls], i) => {
+          const t = setTimeout(() => addChat(u, msg, cls), 450 * (i + 1));
+          endingTimers.push(t);
+        });
+      }
+
       const endingId = checkEnding();
       if (endingId) return triggerEnding(endingId);
 
@@ -483,7 +490,22 @@
       ];
 
       const lateChoices = [
-        { label: "🔴 극단적 방송 강행", type: "extreme", earn: 380000, fol: 3200, rep: 28, sleep: -26, offline: false, log: "카메라를 끄지 않고 선을 넘었다.", chat: "미쳤다 이거 박제" },
+        {
+          label: "🚨 위험 수위 강행",
+          type: "extreme",
+          earn: 380000,
+          fol: 3200,
+          rep: 28,
+          sleep: -26,
+          offline: false,
+          log: "카메라를 끄지 않고 경고창을 넘겼다.",
+          chat: "잠깐... 이거 왜 이래",
+          burstChats: [
+            ["관전자", "야 화면 좀 꺼봐", "dark"],
+            ["오래된시청자", "요루야 그만해 제발", "fan"],
+            ["도파민중독", "어? 갑자기 왜 조용해", "dark"]
+          ]
+        },
         { label: "📢 연기였다고 해명", type: "explain", earn: 10000, fol: -400, rep: 18, sleep: -15, offline: false, log: "연기였다고 말했지만 채팅창이 비웃는다.", chat: "그걸 누가 믿음?" },
         { label: "👑 VIP 요구 따르기", type: "fav", earn: 250000, fol: 900, rep: 12, sleep: -22, offline: false, log: "특정 시청자의 지시대로 움직였다.", chat: "주인님 말 잘 듣네" },
         { label: "🤐 휴방 / 잠수", type: "quiet", earn: 0, fol: -150, rep: 8, sleep: 5, offline: true, log: "방송을 켜지 않고 숨었다.", chat: "대타 방 넘어가자" },
