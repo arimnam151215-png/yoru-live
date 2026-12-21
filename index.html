@@ -19,7 +19,7 @@
     .main { display: grid; grid-template-columns: 1.45fr 1fr; min-height: 520px; }
     @media (max-width: 740px) { .main { grid-template-columns: 1fr; } }
     .screen { padding: 16px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #283146; background: #121620; }
-    .stage { position: relative; width: 100%; height: 250px; border-radius: 12px; border: 1px solid #283146; overflow: hidden; background: #090b10; margin-bottom: 12px; }
+    .stage { position: relative; width: 100%; height: 250px; border-radius: 12px; border: 1px solid #283146; overflow: hidden; background: radial-gradient(circle at 25% 80%, #1b2234 0%, #07090e 72%); margin-bottom: 12px; }
     .stage.offline-stage { background: #06070b; }
     .room-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 1; transition: opacity 0.25s; }
     .room-bg.hidden { opacity: 0; pointer-events: none; }
@@ -111,7 +111,7 @@
         <div class="mono-box" id="end-monologue"></div>
       </div>
       <div class="ending-meta">
-        <span id="end-timer">28초 뒤 다시 시작됩니다...</span>
+        <span id="end-timer">10초 뒤 다시 시작됩니다...</span>
         <button class="restart-btn" onclick="resetGame()">바로 다시 하기</button>
       </div>
     </div>
@@ -121,7 +121,7 @@
     const NAME = "요루";
     const MAX_DAYS = 500;
     const IMAGES = {
-      room: "2026-12-20 223337.png",
+      room: "",
       yoru: {
         1: "1000049626.png",
         2: "1000049628.png",
@@ -284,6 +284,7 @@
         followers: 12,
         report: 0,
         offline: false,
+        lastChoiceType: "",
         cleanCount: 0,
         extremeCount: 0,
         extremeStreak: 0,
@@ -312,6 +313,7 @@
         if (state.report >= 50) return 9;
         return 7;
       }
+      if (state.lastChoiceType === "extreme") return 6;
       if (state.extremeStreak >= 3) return 6;
       if (state.report >= 50) return 5;
       if (state.sleep <= 30) return 4;
@@ -371,20 +373,22 @@
 
     function checkEnding() {
       if (state.sleep <= 0) return 16;
-      if (state.extremeStreak >= 3 && state.report >= 60) return 1;
-      if (state.extremeStreak >= 4 && state.followers >= 5000) return 2;
-      if (state.everDeleted && !state.everCheckedArchive && !state.everExtreme) return 3;
-      if (state.explainCount >= 2) return 4;
-      if (state.debt === 0 && state.extremeCount >= 2) return 5;
-      if (state.day >= 8 && !state.everExtreme && state.cleanCount >= 7) return 6;
-      if (state.everNewAccount && state.everExtreme) return 7;
-      if (state.favCount >= 2) return 8;
-      if (state.followers >= 10000 && state.report < 70 && state.extremeCount >= 2) return 9;
-      if (state.everDeleted && state.everCheckedArchive) return 10;
-      if (state.stayedQuiet >= 2 && state.everExtreme) return 11;
-      if (state.everExplained && state.everCheckedArchive) return 12;
-      if (state.fanReplies >= 2 && state.everExtreme) return 13;
-      if (state.report >= 90) return 14;
+      if (state.day < 25) return null;
+
+      if (state.day >= 45 && state.extremeStreak >= 6 && state.report >= 110) return 1;
+      if (state.day >= 60 && state.extremeStreak >= 8 && state.followers >= 50000) return 2;
+      if (state.day >= 35 && state.everDeleted && !state.everCheckedArchive && !state.everExtreme) return 3;
+      if (state.day >= 40 && state.explainCount >= 6) return 4;
+      if (state.debt === 0 && state.extremeCount >= 10) return 5;
+      if (state.day >= 80 && !state.everExtreme && state.cleanCount >= 45) return 6;
+      if (state.day >= 50 && state.everNewAccount && state.extremeCount >= 7) return 7;
+      if (state.day >= 55 && state.favCount >= 10) return 8;
+      if (state.followers >= 120000 && state.report < 70 && state.extremeCount >= 8) return 9;
+      if (state.day >= 45 && state.everDeleted && state.everCheckedArchive) return 10;
+      if (state.day >= 50 && state.stayedQuiet >= 8 && state.everExtreme) return 11;
+      if (state.day >= 45 && state.everExplained && state.everCheckedArchive) return 12;
+      if (state.day >= 50 && state.fanReplies >= 8 && state.everExtreme) return 13;
+      if (state.report >= 180) return 14;
       if (state.day >= MAX_DAYS) return 15;
       return null;
     }
@@ -395,6 +399,7 @@
       state.report = Math.max(0, state.report + action.rep);
       state.sleep = Math.max(0, Math.min(100, state.sleep + action.sleep));
       state.offline = Boolean(action.offline);
+      state.lastChoiceType = action.type;
 
       if (action.type === "clean") {
         state.cleanCount += 1;
@@ -420,6 +425,10 @@
         state.everNewAccount = true;
       } else if (action.type === "archive") {
         state.everCheckedArchive = true;
+      }
+
+      if (!state.offline && state.debt > 0) {
+        state.debt = Math.min(50000000, Math.round(state.debt * 1.03) + 15000);
       }
 
       setLog(action.log, action.type === "extreme" || action.type === "fav");
@@ -453,15 +462,15 @@
 
       const mono = document.getElementById("end-monologue");
       mono.textContent = "";
-      const delays = [600, 9200, 17800];
+      const delays = [200, 1200, 2200];
       data.lines.forEach((line, idx) => {
         const t = setTimeout(() => {
           mono.textContent += (idx > 0 ? "\n" : "") + line;
-        }, delays[idx] ?? idx * 8000);
+        }, delays[idx] ?? 200 + idx * 1000);
         endingTimers.push(t);
       });
 
-      let remain = 28;
+      let remain = 10;
       const timerEl = document.getElementById("end-timer");
       timerEl.textContent = remain + "초 뒤 다시 시작됩니다...";
       const iv = setInterval(() => {
@@ -481,11 +490,11 @@
       c.innerHTML = "";
 
       const earlyChoices = [
-        { label: "🎮 게임하기", type: "clean", earn: 45000, fol: 15, rep: 0, sleep: -14, offline: false, log: "조용히 게임을 했다.", chat: "오늘도 힐링이네" },
-        { label: "💬 소통하기", type: "clean", earn: 35000, fol: 25, rep: 0, sleep: -12, offline: false, log: "시청자들과 잡담을 나눴다.", chat: "목소리 좋다" },
-        { label: "📖 썰 풀기", type: "clean", earn: 55000, fol: 35, rep: 5, sleep: -16, offline: false, log: "과거 이야기를 꺼냈다.", chat: "이거 실화임?" },
-        { label: "💚 오래된 팬 답장", type: "fan", earn: 15000, fol: 5, rep: -5, sleep: -8, offline: false, log: "초반부터 있던 팬에게 답장했다.", chat: "고마워 요루야" },
-        { label: "⏸️ 방송 쉬기", type: "quiet", earn: 0, fol: -40, rep: 2, sleep: 0, offline: true, log: "카메라를 끄고 숨을 골랐다.", chat: "언제 다시 켜요?" },
+        { label: "🎮 게임하기", type: "clean", earn: 45000, fol: 15, rep: 0, sleep: -10, offline: false, log: "조용히 게임을 했다.", chat: "오늘도 힐링이네" },
+        { label: "💬 소통하기", type: "clean", earn: 35000, fol: 25, rep: 0, sleep: -8, offline: false, log: "시청자들과 잡담을 나눴다.", chat: "목소리 좋다" },
+        { label: "📖 썰 풀기", type: "clean", earn: 55000, fol: 35, rep: 5, sleep: -12, offline: false, log: "과거 이야기를 꺼냈다.", chat: "이거 실화임?" },
+        { label: "💚 오래된 팬 답장", type: "fan", earn: 15000, fol: 5, rep: -5, sleep: -6, offline: false, log: "초반부터 있던 팬에게 답장했다.", chat: "고마워 요루야" },
+        { label: "⏸️ 방송 쉬기", type: "quiet", earn: 0, fol: -40, rep: 2, sleep: 4, offline: true, log: "카메라를 끄고 숨을 골랐다.", chat: "언제 다시 켜요?" },
         { label: "😴 피곤함 / 잠자기", type: "rest", earn: 0, fol: -120, rep: 6, sleep: 35, offline: true, log: "잠들었지만 빚 독촉 문자가 쌓였다.", chat: "잠수탔네..." }
       ];
 
@@ -496,7 +505,7 @@
           earn: 380000,
           fol: 3200,
           rep: 28,
-          sleep: -26,
+          sleep: -16,
           offline: false,
           log: "카메라를 끄지 않고 경고창을 넘겼다.",
           chat: "잠깐... 이거 왜 이래",
@@ -506,12 +515,15 @@
             ["도파민중독", "어? 갑자기 왜 조용해", "dark"]
           ]
         },
-        { label: "📢 연기였다고 해명", type: "explain", earn: 10000, fol: -400, rep: 18, sleep: -15, offline: false, log: "연기였다고 말했지만 채팅창이 비웃는다.", chat: "그걸 누가 믿음?" },
-        { label: "👑 VIP 요구 따르기", type: "fav", earn: 250000, fol: 900, rep: 12, sleep: -22, offline: false, log: "특정 시청자의 지시대로 움직였다.", chat: "주인님 말 잘 듣네" },
-        { label: "🤐 휴방 / 잠수", type: "quiet", earn: 0, fol: -150, rep: 8, sleep: 5, offline: true, log: "방송을 켜지 않고 숨었다.", chat: "대타 방 넘어가자" },
+        { label: "🎮 게임하기", type: "clean", earn: 45000, fol: 15, rep: -4, sleep: -10, offline: false, log: "자극을 피하고 조용히 게임을 했다.", chat: "오랜만에 편하다" },
+        { label: "💬 소통하기", type: "clean", earn: 35000, fol: 25, rep: -6, sleep: -8, offline: false, log: "시청자들과 평범하게 대화했다.", chat: "목소리 여전하네" },
+        { label: "📖 썰 풀기", type: "clean", earn: 55000, fol: 35, rep: 2, sleep: -12, offline: false, log: "과거 이야기를 꺼냈다.", chat: "이거 실화임?" },
+        { label: "📢 연기였다고 해명", type: "explain", earn: 10000, fol: -400, rep: 18, sleep: -10, offline: false, log: "연기였다고 말했지만 채팅창이 비웃는다.", chat: "그걸 누가 믿음?" },
+        { label: "👑 VIP 요구 따르기", type: "fav", earn: 250000, fol: 900, rep: 12, sleep: -14, offline: false, log: "특정 시청자의 지시대로 움직였다.", chat: "주인님 말 잘 듣네" },
+        { label: "🤐 휴방 / 잠수", type: "quiet", earn: 0, fol: -150, rep: 8, sleep: 8, offline: true, log: "방송을 켜지 않고 숨었다.", chat: "대타 방 넘어가자" },
         { label: "🗑️ 계정 삭제", type: "delete", earn: 0, fol: -1000, rep: 0, sleep: 0, offline: true, log: "계정 삭제 버튼을 눌렀다.", chat: "진짜 지웠네..." },
-        { label: "🕵️ 과거 영상·댓글 확인", type: "archive", earn: 0, fol: 100, rep: 14, sleep: -18, offline: true, log: "삭제 전 클립과 댓글을 다시 읽었다.", chat: "아직도 보고 있네" },
-        { label: "🎭 새 계정으로 시작", type: "newacc", earn: 40000, fol: 50, rep: 10, sleep: -12, offline: false, log: "다른 이름으로 다시 켰다.", chat: "어? 낯익은데?" },
+        { label: "🕵️ 과거 영상·댓글 확인", type: "archive", earn: 0, fol: 100, rep: 14, sleep: -12, offline: true, log: "삭제 전 클립과 댓글을 다시 읽었다.", chat: "아직도 보고 있네" },
+        { label: "🎭 새 계정으로 시작", type: "newacc", earn: 40000, fol: 50, rep: 10, sleep: -8, offline: false, log: "다른 이름으로 다시 켰다.", chat: "어? 낯익은데?" },
         { label: "😴 피곤함 / 잠자기", type: "rest", earn: 0, fol: -180, rep: 8, sleep: 35, offline: true, log: "잠깐 눈을 붙였지만 알림이 울린다.", chat: "도망쳤네" }
       ];
 
