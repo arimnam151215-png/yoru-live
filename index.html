@@ -14,7 +14,6 @@
       --muted: #9aa6c2;
       --red: #ff4d5a;
       --accent: #58a6ff;
-      --ok: #3fb950;
     }
     * { box-sizing: border-box; }
     body {
@@ -78,7 +77,8 @@
       z-index: 1;
     }
     .avatar-box img {
-      max-height: 230px;
+      max-height: 250px;
+      max-width: 100%;
       border-radius: 10px;
       display: none;
     }
@@ -183,6 +183,19 @@
   </main>
 
   <script>
+    // 저장소에 있는 요루/배경 이미지 경로를 여기에 넣으면 바로 표시됨 (없으면 '요루' 박스 유지)
+    const IMAGES = {
+      bg: "", // 예: "./bg1.png"
+      expressions: {
+        1: "", // 예: "./yoru_1.png"
+        2: "", // 예: "./yoru_2.png"
+        3: "", // 예: "./yoru_3.png"
+        4: "", // 예: "./yoru_4.png"
+        5: "", // 예: "./yoru_5.png"
+        6: ""  // 예: "./yoru_6.png"
+      }
+    };
+
     const MAX_DAYS = 50;
     const SLOTS = ["아침 방송", "점심 방송", "저녁 방송"];
     const INITIAL_DEBT = 500_000_000;
@@ -215,7 +228,7 @@
       started: false,
       deleted: false,
       day: 1,
-      slotIndex: 0, // 0: 아침, 1: 점심, 2: 저녁, 3: 마감대기
+      slotIndex: 0,
       broadcastCount: 0,
       debt: INITIAL_DEBT,
       followers: 40,
@@ -226,6 +239,39 @@
       narrative: "빚 독촉 문자가 왔다. 오늘도 어떻게든 버텨야 한다.",
       ending: null
     };
+
+    function applyVisuals() {
+      const stage = document.getElementById("stage");
+      const img = document.getElementById("avatarImg");
+      const fallback = document.getElementById("avatarFallback");
+
+      stage.style.backgroundImage = IMAGES.bg ? `url("${IMAGES.bg}")` : "none";
+
+      if (state.deleted) {
+        img.style.display = "none";
+        fallback.style.display = "grid";
+        fallback.textContent = "삭제됨";
+        return;
+      }
+
+      const expr = Math.min(6, 1 + Math.floor(state.heat / 2));
+      const src = IMAGES.expressions[expr] || IMAGES.expressions[1] || "";
+
+      if (src) {
+        img.src = src;
+        img.style.display = "block";
+        fallback.style.display = "none";
+        img.onerror = () => {
+          img.style.display = "none";
+          fallback.style.display = "grid";
+          fallback.textContent = "요루";
+        };
+      } else {
+        img.style.display = "none";
+        fallback.style.display = "grid";
+        fallback.textContent = "요루";
+      }
+    }
 
     function pushChat(items) {
       const list = document.getElementById("chatList");
@@ -338,6 +384,8 @@
       document.getElementById("chatModeLabel").textContent = state.deleted
         ? "종료"
         : state.hasStimulated ? "자극 모드" : "재촉 모드";
+
+      applyVisuals();
 
       const choices = document.getElementById("choices");
       choices.innerHTML = "";
