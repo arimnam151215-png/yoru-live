@@ -63,35 +63,38 @@
     }
     .stage {
       position: relative;
-      height: 300px;
+      height: 320px;
       border-radius: 10px;
-      background: #10141f center/cover no-repeat;
+      background: radial-gradient(circle at 50% 35%, #1d2640, #0d1018 75%) center/cover no-repeat;
       border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
     }
+    .stage.heat-mode {
+      border-color: rgba(255, 77, 90, 0.65);
+    }
     .avatar-box {
-      text-align: center;
+      position: relative;
       z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
     }
     .avatar-box img {
-      max-height: 250px;
-      max-width: 100%;
-      border-radius: 10px;
+      max-height: 295px;
+      max-width: 92%;
+      border-radius: 12px;
+      object-fit: contain;
       display: none;
     }
-    .avatar-fallback {
-      width: 132px;
-      height: 132px;
-      border-radius: 20px;
-      background: var(--panel-2);
-      border: 2px solid var(--accent);
-      display: grid;
-      place-items: center;
-      font-size: 28px;
-      font-weight: 800;
+    .yoru-svg {
+      width: 190px;
+      height: 220px;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
     }
     .narrative {
       margin: 12px 0;
@@ -122,7 +125,7 @@
     .btn-danger { border-color: rgba(255, 77, 90, 0.55); color: #ff9aa2; }
     .btn-primary { background: #1f4b82; border-color: var(--accent); font-weight: 700; }
     .chat-list {
-      height: 460px;
+      height: 480px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -164,7 +167,22 @@
       <div class="stage" id="stage">
         <div class="avatar-box">
           <img id="avatarImg" alt="요루" />
-          <div class="avatar-fallback" id="avatarFallback">요루</div>
+          <svg class="yoru-svg" id="yoruSvg" viewBox="0 0 200 230" aria-label="요루 아바타">
+            <rect x="28" y="128" width="144" height="90" rx="34" fill="#1e263b" stroke="#58a6ff" stroke-width="2" />
+            <circle cx="100" cy="92" r="52" fill="#f2d8d5" stroke="#2c354b" stroke-width="2.5" />
+            <path d="M44 92 C44 34, 156 34, 156 92 L166 172 L134 162 L100 176 L66 162 L34 172 Z" fill="#232942" />
+            <circle cx="100" cy="94" r="46" fill="#f6e1de" />
+            <path d="M54 84 C62 42, 138 42, 146 84 C132 66, 118 68, 108 86 C98 66, 82 66, 54 84 Z" fill="#2b3352" />
+            <g id="eyes">
+              <ellipse id="eyeL" cx="80" cy="98" rx="7" ry="9" fill="#181c2b" />
+              <ellipse id="eyeR" cx="120" cy="98" rx="7" ry="9" fill="#181c2b" />
+              <circle cx="78" cy="95" r="2.3" fill="#ffffff" />
+              <circle cx="118" cy="95" r="2.3" fill="#ffffff" />
+            </g>
+            <path id="mouth" d="M86 122 Q100 128 114 122" fill="none" stroke="#8b4b57" stroke-width="3" stroke-linecap="round" />
+            <rect x="64" y="176" width="72" height="24" rx="6" fill="#101522" stroke="#ff4d5a" stroke-opacity="0.6" />
+            <text id="svgLabel" x="100" y="192" text-anchor="middle" fill="#eef2ff" font-size="11" font-weight="700">YORU · STANDBY</text>
+          </svg>
         </div>
       </div>
 
@@ -183,17 +201,17 @@
   </main>
 
   <script>
-    // 저장소에 있는 요루/배경 이미지 경로를 여기에 넣으면 바로 표시됨 (없으면 '요루' 박스 유지)
-    const IMAGES = {
-      bg: "", // 예: "./bg1.png"
-      expressions: {
-        1: "", // 예: "./yoru_1.png"
-        2: "", // 예: "./yoru_2.png"
-        3: "", // 예: "./yoru_3.png"
-        4: "", // 예: "./yoru_4.png"
-        5: "", // 예: "./yoru_5.png"
-        6: ""  // 예: "./yoru_6.png"
-      }
+    const ASSET_BASE = "./"; // 저장소에서 이미지 둔 폴더로 변경 가능 (예: "./assets/")
+    const EXPRESSIONS = {
+      1: { name: "기본", file: "스크린샷 2026-12-20 194244.jpg" },
+      2: { name: "미소", file: "1000049628.png" },
+      3: { name: "불편", file: "1000049630.jpg" },
+      4: { name: "무기력", file: "1000049634.jpg" },
+      5: { name: "화남", file: "1000049626.jpg" },
+      6: { name: "기묘", file: "1000049632.jpg" },
+      7: { name: "오프 기본", file: "1000049633.jpg" },
+      8: { name: "오프 피곤", file: "1000049627.jpg" },
+      9: { name: "오프 당황", file: "1000049629.jpg" }
     };
 
     const MAX_DAYS = 50;
@@ -240,37 +258,43 @@
       ending: null
     };
 
+    function getExpressionKey() {
+      if (state.deleted) return 8;
+      if (!state.started) {
+        if (state.reports >= 10) return 9;
+        if (state.sleep <= 45) return 8;
+        return 7;
+      }
+      if (state.heat >= 6) return 6;
+      if (state.heat >= 4 || state.reports >= 12) return 5;
+      if (state.sleep <= 35) return 4;
+      if (state.hasStimulated || state.heat >= 2) return 3;
+      if (state.broadcastCount > 0 && state.heat === 0) return 2;
+      return 1;
+    }
+
     function applyVisuals() {
       const stage = document.getElementById("stage");
       const img = document.getElementById("avatarImg");
-      const fallback = document.getElementById("avatarFallback");
+      const svg = document.getElementById("yoruSvg");
+      const label = document.getElementById("svgLabel");
 
-      stage.style.backgroundImage = IMAGES.bg ? `url("${IMAGES.bg}")` : "none";
+      stage.classList.toggle("heat-mode", !state.deleted && state.hasStimulated);
 
-      if (state.deleted) {
-        img.style.display = "none";
-        fallback.style.display = "grid";
-        fallback.textContent = "삭제됨";
-        return;
-      }
+      const key = getExpressionKey();
+      const expr = EXPRESSIONS[key] || EXPRESSIONS[7];
+      const src = ASSET_BASE + encodeURI(expr.file);
 
-      const expr = Math.min(6, 1 + Math.floor(state.heat / 2));
-      const src = IMAGES.expressions[expr] || IMAGES.expressions[1] || "";
-
-      if (src) {
-        img.src = src;
+      img.onload = () => {
         img.style.display = "block";
-        fallback.style.display = "none";
-        img.onerror = () => {
-          img.style.display = "none";
-          fallback.style.display = "grid";
-          fallback.textContent = "요루";
-        };
-      } else {
+        svg.style.display = "none";
+      };
+      img.onerror = () => {
         img.style.display = "none";
-        fallback.style.display = "grid";
-        fallback.textContent = "요루";
-      }
+        svg.style.display = "block";
+        label.textContent = `YORU · ${expr.name}`;
+      };
+      img.src = src;
     }
 
     function pushChat(items) {
@@ -364,13 +388,7 @@
 
     function render() {
       const badge = document.getElementById("statusBadge");
-      if (state.deleted) {
-        badge.textContent = "■ DELETED";
-      } else if (state.started) {
-        badge.textContent = "● LIVE";
-      } else {
-        badge.textContent = "● OFFLINE";
-      }
+      badge.textContent = state.deleted ? "■ DELETED" : state.started ? "● LIVE" : "● OFFLINE";
 
       const slotLabel = state.slotIndex < 3 ? SLOTS[state.slotIndex] : "마감 대기";
       document.getElementById("dayStat").textContent = `${state.day} / ${MAX_DAYS}일차 · ${slotLabel}`;
